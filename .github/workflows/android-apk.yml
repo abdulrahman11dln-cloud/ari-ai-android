@@ -1,0 +1,61 @@
+
+name: Build ARI AI Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          unzip -o "ari-ai-android-theme-studio (1).zip"
+          test -f ari_work/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        working-directory: ari_work
+        run: npm install --no-audit --no-fund
+
+      - name: Build app
+        working-directory: ari_work
+        run: npm run build
+
+      - name: Create Android project
+        working-directory: ari_work
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: ari_work
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: ari_work/android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARI-AI-APK
+          path: ari_work/android/app/build/outputs/apk/debug/app-debug.apk
+          
