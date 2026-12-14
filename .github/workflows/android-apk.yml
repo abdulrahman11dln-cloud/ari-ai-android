@@ -4,58 +4,79 @@ name: Build ARI AI Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
 
 jobs:
   build:
+    name: Build ARI AI APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      # Step 1: Download repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
+      # Step 2: Extract project ZIP
+      - name: Extract ARI AI Project
         run: |
           unzip -o "ari-ai-android-theme-studio (1).zip"
           test -f ari_work/package.json
+          test -f ari_work/capacitor.config.ts
 
-      - name: Setup Node
+      # Step 3: Setup Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
+      # Step 4: Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Install dependencies
+      # Step 5: Install dependencies
+      - name: Install Dependencies
         working-directory: ari_work
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --legacy-peer-deps --no-audit --no-fund
+          npm install @capacitor/android@^7.4.3 --save --legacy-peer-deps --no-audit --no-fund
 
-      - name: Build app
+      # Step 6: Build Web Application
+      - name: Build Web App
         working-directory: ari_work
         run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ vars.ARI_API_BASE_URL }}
 
-      - name: Create Android project
+      # Step 7: Create Android Project
+      - name: Create Android Project
         working-directory: ari_work
         run: npx cap add android
 
+      # Step 8: Sync Capacitor
       - name: Sync Android
         working-directory: ari_work
         run: npx cap sync android
 
-      - name: Build APK
+      # Step 9: Build APK
+      - name: Build Android APK
         working-directory: ari_work/android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      # Step 10: Upload APK
+      - name: Upload ARI AI APK
         uses: actions/upload-artifact@v4
         with:
           name: ARI-AI-APK
           path: ari_work/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
           
